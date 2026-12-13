@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Intelligent Daily Schedule Optimizer</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="/dashboard.html" class="brand">
+                <span class="brand-badge">SO</span>
+                <span>ScheduleOpt</span>
+            </a>
+            <div class="nav-actions">
+                <span id="dbStatus" class="db-pill db-ok">MySQL Connected</span>
+                <span id="userGreeting" class="user-pill">Loading...</span>
+                <button id="logoutBtn" class="btn btn-secondary btn-sm">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container dashboard-main">
+        <!-- Daily Task Summary -->
+        <section class="summary-grid" aria-label="Daily Task Summary">
+            <div class="stat-card">
+                <div class="stat-label">Total Tasks</div>
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-sub" id="statDueToday">0 due today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Completed</div>
+                <div class="stat-value" id="statCompleted">0</div>
+                <div class="stat-sub" id="statCompletedMins">0 mins done</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Pending</div>
+                <div class="stat-value" id="statPending">0</div>
+                <div class="stat-sub" id="statPendingMins">0 mins remaining</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Overdue &amp; High Priority</div>
+                <div class="stat-value" id="statOverdue">0</div>
+                <div class="stat-sub" id="statHighPriority">0 high priority pending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Daily Completion Rate</div>
+                <div class="stat-value" id="statRate">0%</div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="progressFill" style="width: 0%;"></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="dashboard-grid">
+            <!-- Left Column: Task Form + Task List -->
+            <div>
+                <section class="panel">
+                    <div class="panel-header">
+                        <h2 id="formHeading">Add New Task</h2>
+                        <button type="button" id="cancelEditBtn" class="btn btn-secondary btn-sm" style="display: none;">Cancel Edit</button>
+                    </div>
+                    <div id="taskAlert" class="alert"></div>
+                    <form id="taskForm">
+                        <input type="hidden" id="editingTaskId" value="">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="taskTitle">Task Title</label>
+                                <input type="text" id="taskTitle" placeholder="e.g. Finish Java JDBC Report" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="taskCategory">Category</label>
+                                <input type="text" id="taskCategory" placeholder="Study, Work, Personal" value="Study">
+                            </div>
+                        </div>
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="taskPriority">Priority</label>
+                                <select id="taskPriority">
+                                    <option value="HIGH">High</option>
+                                    <option value="MEDIUM" selected>Medium</option>
+                                    <option value="LOW">Low</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="taskDeadline">Deadline</label>
+                                <input type="datetime-local" id="taskDeadline" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="taskMinutes">Est. Time (mins)</label>
+                                <input type="number" id="taskMinutes" min="5" max="720" value="45" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="taskDescription">Notes / Description (optional)</label>
+                            <textarea id="taskDescription" rows="2" placeholder="Add details or subtasks..."></textarea>
+                        </div>
+                        <button type="submit" id="saveTaskBtn" class="btn btn-primary">Add Task</button>
+                    </form>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <h2>My Tasks</h2>
+                    </div>
+                    <div class="toolbar">
+                        <div class="filter-tabs" id="filterTabs">
+                            <button type="button" class="tab-btn active" data-filter="ALL">All</button>
+                            <button type="button" class="tab-btn" data-filter="PENDING">Pending</button>
+                            <button type="button" class="tab-btn" data-filter="COMPLETED">Completed</button>
+                            <button type="button" class="tab-btn" data-filter="HIGH">High Priority</button>
+                        </div>
+                        <input type="text" id="searchInput" placeholder="Search tasks..." style="max-width: 220px;">
+                    </div>
+                    <div id="taskList" class="task-list"></div>
+                </section>
+            </div>
+
+            <!-- Right Column: Automatic Schedule Optimizer -->
+            <div>
+                <section class="panel">
+                    <div class="panel-header">
+                        <h2>Optimized Daily Schedule</h2>
+                    </div>
+                    <div id="scheduleAlert" class="alert"></div>
+
+                    <div class="schedule-controls">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="scheduleDate">Date</label>
+                            <input type="date" id="scheduleDate">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="workStart">Start</label>
+                            <input type="time" id="workStart" value="09:00">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="workEnd">End</label>
+                            <input type="time" id="workEnd" value="21:00">
+                        </div>
+                        <button type="button" id="optimizeBtn" class="btn btn-primary">Optimize</button>
+                    </div>
+
+                    <div id="scheduleMeta" class="stat-sub" style="margin-bottom: 12px;"></div>
+                    <div id="scheduleTimeline" class="timeline"></div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let allTasks = [];
+        let activeFilter = 'ALL';
+
+        const taskAlert = document.getElementById('taskAlert');
+        const scheduleAlert = document.getElementById('scheduleAlert');
+
+        function showAlert(el, msg, isError = true) {
+            el.textContent = msg;
+            el.className = 'alert show ' + (isError ? 'alert-error' : 'alert-success');
+        }
+
+        function clearAlert(el) {
+            el.className = 'alert';
+            el.textContent = '';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        function toLocalDateInput(dateObj) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return dateObj.getFullYear() + '-' + pad(dateObj.getMonth() + 1) + '-' + pad(dateObj.getDate());
+        }
+
+        function toDefaultDeadline() {
+            const d = new Date();
+            d.setHours(18, 0, 0, 0);
+            if (d < new Date()) {
+                d.setDate(d.getDate() + 1);
+            }
+            const pad = (n) => String(n).padStart(2, '0');
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+                'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        }
+
+        function formatDeadline(iso) {
+            if (!iso) return 'No deadline';
+            return iso.replace('T', ' ');
+        }
+
+        async function bootstrap() {
+            document.getElementById('taskDeadline').value = toDefaultDeadline();
+            document.getElementById('scheduleDate').value = toLocalDateInput(new Date());
+
+            try {
+                const healthRes = await fetch('/api/health');
+                const health = await healthRes.json();
+                const dbEl = document.getElementById('dbStatus');
+                if (health.databaseConnected) {
+                    dbEl.textContent = 'MySQL Connected';
+                    dbEl.className = 'db-pill db-ok';
+                } else {
+                    dbEl.textContent = 'MySQL Disconnected';
+                    dbEl.className = 'db-pill db-down';
+                }
+            } catch (ignored) {}
+
+            const meRes = await fetch('/api/auth/me');
+            if (!meRes.ok) {
+                window.location.href = '/login.html';
+                return;
+            }
+            const meData = await meRes.json();
+            document.getElementById('userGreeting').textContent = meData.user.fullName + ' (@' + meData.user.username + ')';
+            document.getElementById('workStart').value = meData.user.workStartTime || '09:00';
+            document.getElementById('workEnd').value = meData.user.workEndTime || '21:00';
+
+            await loadTasks();
+            await loadSavedSchedule();
+        }
+
+        async function loadTasks() {
+            const res = await fetch('/api/tasks');
+            if (res.status === 401) {
+                window.location.href = '/login.html';
+                return;
+            }
+            const data = await res.json();
+            if (!data.success) {
+                showAlert(taskAlert, data.error || 'Could not load tasks.');
+                return;
+            }
+            allTasks = data.tasks || [];
+            renderSummary(data.summary);
+            renderTasks();
+        }
+
+        function renderSummary(s) {
+            if (!s) return;
+            document.getElementById('statTotal').textContent = s.totalTasks;
+            document.getElementById('statDueToday').textContent = s.dueTodayTasks + ' due today';
+            document.getElementById('statCompleted').textContent = s.completedTasks;
+            document.getElementById('statCompletedMins').textContent = s.completedMinutes + ' mins done';
+            document.getElementById('statPending').textContent = s.pendingTasks;
+            document.getElementById('statPendingMins').textContent = s.pendingMinutes + ' mins remaining';
+            document.getElementById('statOverdue').textContent = s.overdueTasks;
+            document.getElementById('statHighPriority').textContent = s.highPriorityPending + ' high priority pending';
+            document.getElementById('statRate').textContent = s.completionRate + '%';
+            document.getElementById('progressFill').style.width = Math.min(100, Math.max(0, s.completionRate)) + '%';
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const now = new Date();
+
+            const filtered = allTasks.filter((t) => {
+                if (activeFilter === 'PENDING' && t.status !== 'PENDING') return false;
+                if (activeFilter === 'COMPLETED' && t.status !== 'COMPLETED') return false;
+                if (activeFilter === 'HIGH' && (t.priority !== 'HIGH' || t.status !== 'PENDING')) return false;
+                if (q) {
+                    const haystack = (t.title + ' ' + t.category + ' ' + t.description).toLowerCase();
+                    if (!haystack.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state">No tasks match the current view. Add a task above to get started.</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map((t) => {
+                const isDone = t.status === 'COMPLETED';
+                const deadlineDate = t.deadline ? new Date(t.deadline) : null;
+                const isOverdue = !isDone && deadlineDate && deadlineDate < now;
+                const priorityClass = t.priority === 'HIGH' ? 'badge-high' : (t.priority === 'LOW' ? 'badge-low' : 'badge-medium');
+
+                return `
+                    <div class="task-card ${isDone ? 'completed' : ''}">
+                        <div>
+                            <div class="task-title">${escapeHtml(t.title)}</div>
+                            ${t.description ? `<div class="task-desc">${escapeHtml(t.description)}</div>` : ''}
+                            <div class="task-meta">
+                                <span class="badge ${priorityClass}">${escapeHtml(t.priority)}</span>
+                                <span class="badge badge-category">${escapeHtml(t.category || 'General')}</span>
+                                ${isOverdue ? '<span class="badge badge-overdue">OVERDUE</span>' : ''}
+                                <span>Due: ${escapeHtml(formatDeadline(t.deadline))}</span>
+                                <span>Est: ${t.estimatedMinutes} mins</span>
+                            </div>
+                        </div>
+                        <div class="task-actions">
+                            <button type="button" class="btn btn-sm ${isDone ? 'btn-secondary' : 'btn-success'}"
+                                onclick="toggleTask(${t.id}, ${!isDone})">
+                                ${isDone ? 'Reopen' : 'Complete'}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="startEdit(${t.id})">Edit</button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="deleteTask(${t.id})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAlert(taskAlert);
+
+            const editId = document.getElementById('editingTaskId').value;
+            const payload = {
+                title: document.getElementById('taskTitle').value.trim(),
+                category: document.getElementById('taskCategory').value.trim() || 'General',
+                priority: document.getElementById('taskPriority').value,
+                deadline: document.getElementById('taskDeadline').value,
+                estimatedMinutes: parseInt(document.getElementById('taskMinutes').value, 10),
+                description: document.getElementById('taskDescription').value.trim()
+            };
+
+            const url = editId ? `/api/tasks/${editId}` : '/api/tasks';
+            const method = editId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showAlert(taskAlert, data.error || 'Could not save task.');
+                return;
+            }
+            resetForm();
+            showAlert(taskAlert, editId ? 'Task updated successfully.' : 'Task added successfully.', false);
+            await loadTasks();
+        });
+
+        function startEdit(taskId) {
+            const task = allTasks.find((t) => t.id === taskId);
+            if (!task) return;
+            document.getElementById('editingTaskId').value = task.id;
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskCategory').value = task.category || 'General';
+            document.getElementById('taskPriority').value = task.priority;
+            document.getElementById('taskDeadline').value = task.deadline || toDefaultDeadline();
+            document.getElementById('taskMinutes').value = task.estimatedMinutes;
+            document.getElementById('taskDescription').value = task.description || '';
+            document.getElementById('formHeading').textContent = 'Edit Task';
+            document.getElementById('saveTaskBtn').textContent = 'Save Changes';
+            document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('editingTaskId').value = '';
+            document.getElementById('taskForm').reset();
+            document.getElementById('taskCategory').value = 'Study';
+            document.getElementById('taskPriority').value = 'MEDIUM';
+            document.getElementById('taskMinutes').value = 45;
+            document.getElementById('taskDeadline').value = toDefaultDeadline();
+            document.getElementById('formHeading').textContent = 'Add New Task';
+            document.getElementById('saveTaskBtn').textContent = 'Add Task';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+        async function toggleTask(taskId, completed) {
+            clearAlert(taskAlert);
+            const res = await fetch(`/api/tasks/${taskId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: completed ? 'COMPLETED' : 'PENDING' })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showAlert(taskAlert, data.error || 'Could not update task status.');
+                return;
+            }
+            await loadTasks();
+            await loadSavedSchedule();
+        }
+
+        async function deleteTask(taskId) {
+            clearAlert(taskAlert);
+            const res = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showAlert(taskAlert, data.error || 'Could not delete task.');
+                return;
+            }
+            await loadTasks();
+            await loadSavedSchedule();
+        }
+
+        async function loadSavedSchedule() {
+            const dateVal = document.getElementById('scheduleDate').value || toLocalDateInput(new Date());
+            const res = await fetch('/api/schedule?date=' + encodeURIComponent(dateVal));
+            if (!res.ok) return;
+            const data = await res.json();
+            renderSchedule(data.schedule);
+        }
+
+        async function optimizeSchedule() {
+            clearAlert(scheduleAlert);
+            const payload = {
+                date: document.getElementById('scheduleDate').value,
+                workStart: document.getElementById('workStart').value,
+                workEnd: document.getElementById('workEnd').value
+            };
+            const res = await fetch('/api/schedule/optimize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showAlert(scheduleAlert, data.error || 'Failed to optimize schedule.');
+                return;
+            }
+            renderSchedule(data.schedule);
+            showAlert(scheduleAlert, 'Schedule optimized and saved to MySQL!', false);
+        }
+
+        function renderSchedule(schedule) {
+            const meta = document.getElementById('scheduleMeta');
+            const timeline = document.getElementById('scheduleTimeline');
+
+            if (!schedule || !schedule.items || schedule.items.length === 0) {
+                meta.textContent = 'No optimized schedule generated for this date yet.';
+                timeline.innerHTML = '<div class="empty-state">Add pending tasks and click <strong>Optimize</strong> to automatically arrange your daily schedule.</div>';
+                return;
+            }
+
+            meta.textContent =
+                `Date: ${schedule.scheduleDate} | Window: ${schedule.workStart} - ${schedule.workEnd} | ` +
+                `Scheduled: ${schedule.scheduledMinutes} mins across ${schedule.totalTasks - schedule.overflowTasks} task(s)` +
+                (schedule.overflowTasks > 0 ? ` | Overflow: ${schedule.overflowTasks} task(s)` : '');
+
+            timeline.innerHTML = schedule.items.map((item) => {
+                const priorityClass = item.priority === 'HIGH' ? 'badge-high' : (item.priority === 'LOW' ? 'badge-low' : 'badge-medium');
+                const timeLabel = item.overflow
+                    ? 'Overflow (Outside Daily Window)'
+                    : `${item.plannedStart} - ${item.plannedEnd}`;
+
+                return `
+                    <div class="slot-card ${item.overflow ? 'overflow' : ''}">
+                        <div class="slot-top">
+                            <span class="slot-time">#${item.slotOrder} &middot; ${escapeHtml(timeLabel)}</span>
+                            <span class="slot-score">Score: ${item.optimizationScore}</span>
+                        </div>
+                        <div class="task-title">${escapeHtml(item.taskTitle)}</div>
+                        <div class="task-meta">
+                            <span class="badge ${priorityClass}">${escapeHtml(item.priority)}</span>
+                            <span class="badge badge-category">${escapeHtml(item.category || 'General')}</span>
+                            <span>${item.estimatedMinutes} mins</span>
+                            <span>Status: ${escapeHtml(item.taskStatus)}</span>
+                        </div>
+                        <div class="slot-note">${escapeHtml(item.statusNote || '')}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('optimizeBtn').addEventListener('click', optimizeSchedule);
+        document.getElementById('scheduleDate').addEventListener('change', loadSavedSchedule);
+        document.getElementById('searchInput').addEventListener('input', renderTasks);
+
+        document.querySelectorAll('#filterTabs .tab-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#filterTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeFilter = btn.dataset.filter;
+                renderTasks();
+            });
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login.html';
+        });
+
+        bootstrap();
+    </script>
+</body>
+</html>

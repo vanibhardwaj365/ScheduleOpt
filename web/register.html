@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Intelligent Daily Schedule Optimizer</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="/" class="brand">
+                <span class="brand-badge">SO</span>
+                <span>ScheduleOpt</span>
+            </a>
+            <div class="nav-actions">
+                <a href="/login.html" class="btn btn-secondary">Login</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <h1>Create your account</h1>
+            <p class="auth-subtitle">Start organizing your daily tasks with automatic schedule optimization.</p>
+
+            <div id="alertBox" class="alert alert-error"></div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="fullName">Full Name</label>
+                    <input type="text" id="fullName" placeholder="e.g. Vani Bhardwaj" required>
+                </div>
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="e.g. vani_b" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="e.g. vani@example.com" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Min 6 characters" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input type="password" id="confirmPassword" placeholder="Repeat password" minlength="6" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Create Account</button>
+            </form>
+
+            <div class="auth-footer">
+                Already registered? <a href="/login.html">Sign in here</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('registerForm');
+        const alertBox = document.getElementById('alertBox');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            alertBox.className = 'alert alert-error';
+            alertBox.textContent = '';
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            if (password !== confirmPassword) {
+                alertBox.textContent = 'Passwords do not match.';
+                alertBox.classList.add('show');
+                return;
+            }
+
+            const payload = {
+                fullName: document.getElementById('fullName').value.trim(),
+                username: document.getElementById('username').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                password: password
+            };
+
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    alertBox.textContent = data.error || 'Registration failed.';
+                    alertBox.classList.add('show');
+                    return;
+                }
+                window.location.href = '/dashboard.html';
+            } catch (err) {
+                alertBox.textContent = 'Unable to connect to server.';
+                alertBox.classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>

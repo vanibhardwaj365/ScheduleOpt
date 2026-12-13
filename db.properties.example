@@ -1,11 +1,6 @@
-# MySQL Database Configuration
-db.url=jdbc:mysql://localhost:3306/schedule_optimizer_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+# MySQL Database Configuration for Intelligent Daily Schedule Optimizer
+db.url=jdbc:mysql://localhost:3306/schedule_opt_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
 db.user=root
-db.password=your_mysql_password
-db.port=3306
+db.password=YOUR_MYSQL_PASSWORD
 server.port=8080
-
-# NVIDIA Cloud AI (NIM) Configuration
-ai.api.url=https://integrate.api.nvidia.com/v1/chat/completions
-ai.api.key=your-key-here
-ai.model=meta/llama-3.1-8b-instruct
+db.autoInit=true

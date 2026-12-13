@@ -1,5 +1,5 @@
-db.properties
 bin/
-out/
-exports/
+*.class
 db.properties
+.DS_Store
+Thumbs.db
