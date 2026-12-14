@@ -8,6 +8,7 @@
 - Replace manual daily planning with automated, score-based task prioritization and time-blocking.
 - Store user accounts, tasks, and generated schedules reliably in a relational MySQL database using JDBC `PreparedStatement`.
 - Provide a clean, responsive HTML5/CSS3 dashboard for task management, filtering, completion tracking, and daily schedule generation.
+- Allow users to export their visible tasks and print a schedule for offline use.
 
 ---
 
@@ -284,6 +285,11 @@ db.autoInit=true
   (Or double-click `run.bat`.)
 - **Open Application**:
   Navigate to `http://localhost:8080`. Sign in with `demo` / `demo123` (or click **Fill Demo** on `/login.html`), or register a new user at `/register.html`.
+
+### Dashboard Enhancements
+- **Task CSV export** downloads the tasks currently shown, respecting both the selected status/priority filter and search text.
+- **Print Schedule** opens the browser print dialog with only the generated schedule visible; users can also choose Save as PDF.
+- Dashboard summary cards and task/schedule panels have improved visual hierarchy and responsive interaction styling.
 
 ### Verified Checks
 - `test.ps1` compiled 23 Java source files into `bin/` and passed all 22 assertions in `ScheduleOptimizerTest` covering password hashing, JSON parsing, priority/deadline ordering, overflow detection, and daily summary metrics.

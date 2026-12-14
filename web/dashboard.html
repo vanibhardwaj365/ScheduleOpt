@@ -22,6 +22,14 @@
     </header>
 
     <main class="container dashboard-main">
+        <section class="page-intro">
+            <div>
+                <p class="page-kicker">DAILY PLANNER</p>
+                <h1>Plan your day with focus.</h1>
+                <p>Turn your priorities and deadlines into a clear, achievable schedule.</p>
+            </div>
+        </section>
+
         <!-- Daily Task Summary -->
         <section class="summary-grid" aria-label="Daily Task Summary">
             <div class="stat-card">
@@ -112,6 +120,7 @@
                             <button type="button" class="tab-btn" data-filter="HIGH">High Priority</button>
                         </div>
                         <input type="text" id="searchInput" placeholder="Search tasks..." style="max-width: 220px;">
+                        <button type="button" id="exportTasksBtn" class="btn btn-secondary btn-sm">Export CSV</button>
                     </div>
                     <div id="taskList" class="task-list"></div>
                 </section>
@@ -119,9 +128,10 @@
 
             <!-- Right Column: Automatic Schedule Optimizer -->
             <div>
-                <section class="panel">
+                <section class="panel" id="schedulePanel">
                     <div class="panel-header">
                         <h2>Optimized Daily Schedule</h2>
+                        <button type="button" id="printScheduleBtn" class="btn btn-secondary btn-sm" disabled>Print Schedule</button>
                     </div>
                     <div id="scheduleAlert" class="alert"></div>
 
@@ -151,6 +161,7 @@
     <script>
         let allTasks = [];
         let activeFilter = 'ALL';
+        let currentSchedule = null;
 
         const taskAlert = document.getElementById('taskAlert');
         const scheduleAlert = document.getElementById('scheduleAlert');
@@ -253,12 +264,9 @@
             document.getElementById('progressFill').style.width = Math.min(100, Math.max(0, s.completionRate)) + '%';
         }
 
-        function renderTasks() {
-            const container = document.getElementById('taskList');
+        function getVisibleTasks() {
             const q = document.getElementById('searchInput').value.trim().toLowerCase();
-            const now = new Date();
-
-            const filtered = allTasks.filter((t) => {
+            return allTasks.filter((t) => {
                 if (activeFilter === 'PENDING' && t.status !== 'PENDING') return false;
                 if (activeFilter === 'COMPLETED' && t.status !== 'COMPLETED') return false;
                 if (activeFilter === 'HIGH' && (t.priority !== 'HIGH' || t.status !== 'PENDING')) return false;
@@ -268,6 +276,12 @@
                 }
                 return true;
             });
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            const filtered = getVisibleTasks();
+            const now = new Date();
 
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="empty-state">No tasks match the current view. Add a task above to get started.</div>';
@@ -304,6 +318,45 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function csvCell(value) {
+            const text = value == null ? '' : String(value);
+            const safeText = /^[\s]*[=+\-@]/.test(text) ? "'" + text : text;
+            return '"' + safeText.replace(/"/g, '""') + '"';
+        }
+
+        function exportVisibleTasks() {
+            const tasks = getVisibleTasks();
+            if (tasks.length === 0) {
+                showAlert(taskAlert, 'There are no visible tasks to export.');
+                return;
+            }
+
+            const columns = [
+                ['Title', 'title'],
+                ['Category', 'category'],
+                ['Priority', 'priority'],
+                ['Deadline', 'deadline'],
+                ['Estimated Minutes', 'estimatedMinutes'],
+                ['Status', 'status'],
+                ['Description', 'description']
+            ];
+            const rows = [
+                columns.map((column) => csvCell(column[0])).join(','),
+                ...tasks.map((task) => columns.map((column) => csvCell(task[column[1]])).join(','))
+            ];
+            const csv = '\uFEFF' + rows.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const dateStamp = toLocalDateInput(new Date()).replace(/-/g, '');
+            link.href = url;
+            link.download = 'scheduleopt-tasks-' + dateStamp + '.csv';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         document.getElementById('taskForm').addEventListener('submit', async (e) => {
@@ -430,11 +483,15 @@
             const timeline = document.getElementById('scheduleTimeline');
 
             if (!schedule || !schedule.items || schedule.items.length === 0) {
+                currentSchedule = null;
+                document.getElementById('printScheduleBtn').disabled = true;
                 meta.textContent = 'No optimized schedule generated for this date yet.';
                 timeline.innerHTML = '<div class="empty-state">Add pending tasks and click <strong>Optimize</strong> to automatically arrange your daily schedule.</div>';
                 return;
             }
 
+            currentSchedule = schedule;
+            document.getElementById('printScheduleBtn').disabled = false;
             meta.textContent =
                 `Date: ${schedule.scheduleDate} | Window: ${schedule.workStart} - ${schedule.workEnd} | ` +
                 `Scheduled: ${schedule.scheduledMinutes} mins across ${schedule.totalTasks - schedule.overflowTasks} task(s)` +
@@ -465,7 +522,15 @@
             }).join('');
         }
 
+        function printSchedule() {
+            if (currentSchedule && currentSchedule.items && currentSchedule.items.length > 0) {
+                window.print();
+            }
+        }
+
         document.getElementById('optimizeBtn').addEventListener('click', optimizeSchedule);
+        document.getElementById('exportTasksBtn').addEventListener('click', exportVisibleTasks);
+        document.getElementById('printScheduleBtn').addEventListener('click', printSchedule);
         document.getElementById('scheduleDate').addEventListener('change', loadSavedSchedule);
         document.getElementById('searchInput').addEventListener('input', renderTasks);
 
